@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP vs WebSocket - Real-Time Notification System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-header .protocol-icon {
+            font-size: 1.5em;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.connected {
+            background-color: #4ade80;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+        }
+
+        .status-indicator.disconnected {
+            background-color: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .panel-content {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stats-box {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .notifications-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+            max-height: 500px;
+        }
+
+        .notification-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            animation: slideIn 0.3s ease-out;
+            border-left: 4px solid #667eea;
+        }
+
+        .notification-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateX(4px);
+            transition: all 0.2s ease;
+        }
+
+        .notification-message {
+            font-weight: 500;
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+
+        .notification-timestamp {
+            font-size: 0.85em;
+            color: #9ca3af;
+        }
+
+        .notification-id {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            margin-left: 8px;
+            font-weight: 600;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #9ca3af;
+            padding: 40px 20px;
+        }
+
+        .empty-state svg {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .report-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .report-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .report-subsection {
+            margin-bottom: 25px;
+        }
+
+        .report-subsection h3 {
+            color: #764ba2;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .report-text {
+            color: #4b5563;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .comparison-table th {
+            background: #f0f4ff;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .comparison-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .code-block {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-card {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #667eea;
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .timestamp-comparison {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            border-left: 4px solid #ffc107;
+        }
+
+        .timestamp-comparison strong {
+            color: #856404;
+        }
+
+        .scrollbar-style::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scrollbar-style::-webkit-scrollbar-track {
+            background: #f0f4ff;
+            border-radius: 10px;
+        }
+
+        .scrollbar-style::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .scrollbar-style::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        .notifications-container {
+            scrollbar-width: thin;
+            scrollbar-color: #667eea #f0f4ff;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 HTTP vs WebSocket Communication Lab</h1>
+            <p>Real-Time Notification System - Performance Comparison</p>
+        </header>
+
+        <!-- Main Panels Grid -->
+        <div class="main-grid">
+            <!-- HTTP POLLING PANEL -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <span class="protocol-icon">📡</span>
+                        HTTP Polling
+                    </div>
+                    <div class="status-badge">
+                        <span class="status-indicator connected"></span>
+                        <span id="httpStatus">Active</span>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="stats-box">
+                        <div class="stat-item">
+                            <div class="stat-label">Notifications Received</div>
+                            <div class="stat-value" id="httpCount">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Total Requests</div>
+                            <div class="stat-value" id="httpRequests">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Avg Response Time</div>
+                            <div class="stat-value" id="httpLatency">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Data Transferred</div>
+                            <div class="stat-value" id="httpDataSize">0B</div>
+                        </div>
+                    </div>
+                    <div class="notifications-container scrollbar-style" id="httpNotifications">
+                        <div class="empty-state">
+                            <div>📭</div>
+                            <div>Waiting for notifications...</div>
+                        </div>
+                    </div>
+                    <div class="control-buttons">
+                        <button class="btn-primary" id="httpStartBtn" onclick="startHTTPPolling()">Start Polling</button>
+                        <button class="btn-secondary" id="httpStopBtn" onclick="stopHTTPPolling()" disabled>Stop</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WEBSOCKET PANEL -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <span class="protocol-icon">⚡</span>
+                        WebSocket
+                    </div>
+                    <div class="status-badge">
+                        <span class="status-indicator" id="wsIndicator"></span>
+                        <span id="wsStatus">Disconnected</span>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="stats-box">
+                        <div class="stat-item">
+                            <div class="stat-label">Notifications Received</div>
+                            <div class="stat-value" id="wsCount">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Messages Received</div>
+                            <div class="stat-value" id="wsMessages">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Avg Latency</div>
+                            <div class="stat-value" id="wsLatency">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Data Transferred</div>
+                            <div class="stat-value" id="wsDataSize">0B</div>
+                        </div>
+                    </div>
+                    <div class="notifications-container scrollbar-style" id="wsNotifications">
+                        <div class="empty-state">
+                            <div>📭</div>
+                            <div>Waiting for connection...</div>
+                        </div>
+                    </div>
+                    <div class="control-buttons">
+                        <button class="btn-primary" id="wsConnectBtn" onclick="connectWebSocket()">Connect</button>
+                        <button class="btn-secondary" id="wsDisconnectBtn" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Lab Assignment - HTTP vs WebSocket Communication | Real-Time Notification System</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Open browser console (F12) for detailed performance logs</p>
+        </footer>
+    </div>
+
+    <!-- Main Application Script -->
+    <script>
+        // ============================================================
+        // PART 1: HTTP POLLING CLIENT
+        // ============================================================
+
+        let httpInterval = null;
+        let httpRequestCount = 0;
+        let httpNotificationCount = 0;
+        let httpLatencies = [];
+        let httpDataTransferred = 0;
+        let lastHttpNotificationIds = new Set();
+
+        /**
+         * Start HTTP Polling - Sends requests every 3 seconds
+         */
+        function startHTTPPolling() {
+            console.log('[HTTP] Starting polling...');
+            
+            // Disable start button, enable stop button
+            document.getElementById('httpStartBtn').disabled = true;
+            document.getElementById('httpStopBtn').disabled = false;
+
+            // Clear previous state
+            lastHttpNotificationIds.clear();
+            httpNotificationCount = 0;
+            httpRequestCount = 0;
+            httpLatencies = [];
+            httpDataTransferred = 0;
+            document.getElementById('httpNotifications').innerHTML = '';
+
+            // Poll every 3 seconds
+            httpInterval = setInterval(async () => {
+                const startTime = performance.now();
+                
+                try {
+                    const response = await fetch(`/notifications?clientId=http-client&ts=${Date.now()}`);
+                    const data = await response.json();
+                    const latency = performance.now() - startTime;
+
+                    // Calculate data size (rough estimation)
+                    const dataSize = JSON.stringify(data).length;
+                    httpDataTransferred += dataSize;
+
+                    httpRequestCount++;
+                    httpLatencies.push(latency);
+
+                    console.log(`[HTTP] Request #${httpRequestCount} - Latency: ${latency.toFixed(2)}ms, Received: ${data.count} notifications`);
+
+                    // Find new notifications (those we haven't seen yet)
+                    const newNotifications = data.notifications.filter(n => !lastHttpNotificationIds.has(n.id));
+                    
+                    // Update UI with new notifications only
+                    newNotifications.forEach(notif => {
+                        lastHttpNotificationIds.add(notif.id);
+                        httpNotificationCount++;
+                        displayHTTPNotification(notif);
+                    });
+
+                    // Update statistics
+                    updateHTTPStats(latency);
+
+                } catch (error) {
+                    console.error('[HTTP] Fetch error:', error);
+                }
+            }, 3000);
+        }
+
+        /**
+         * Stop HTTP Polling
+         */
+        function stopHTTPPolling() {
+            console.log('[HTTP] Stopping polling...');
+            clearInterval(httpInterval);
+            httpInterval = null;
+            
+            document.getElementById('httpStartBtn').disabled = false;
+            document.getElementById('httpStopBtn').disabled = true;
+            document.getElementById('httpStatus').textContent = 'Stopped';
+        }
+
+        /**
+         * Display single HTTP notification
+         */
+        function displayHTTPNotification(notification) {
+            const container = document.getElementById('httpNotifications');
+            
+            // Clear empty state if needed
+            if (container.innerHTML.includes('empty-state')) {
+                container.innerHTML = '';
+            }
+
+            const card = document.createElement('div');
+            card.className = 'notification-card';
+            card.innerHTML = `
+                <div class="notification-message">
+                    ${notification.message}
+                    <span class="notification-id">#${notification.id}</span>
+                </div>
+                <div class="notification-timestamp">📅 ${notification.timestamp}</div>
+            `;
+
+            container.insertBefore(card, container.firstChild);
+
+            // Keep only last 20 notifications in UI
+            while (container.children.length > 20) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        /**
+         * Update HTTP statistics
+         */
+        function updateHTTPStats(latency) {
+            document.getElementById('httpCount').textContent = httpNotificationCount;
+            document.getElementById('httpRequests').textContent = httpRequestCount;
+            
+            const avgLatency = httpLatencies.reduce((a, b) => a + b, 0) / httpLatencies.length;
+            document.getElementById('httpLatency').textContent = avgLatency.toFixed(1) + 'ms';
+            
+            document.getElementById('httpDataSize').textContent = formatBytes(httpDataTransferred);
+
+            // Update report section in real-time
+            document.getElementById('reportHttpReq').textContent = httpRequestCount;
+            document.getElementById('reportHttpLat').textContent = avgLatency.toFixed(1);
+        }
+
+        // ============================================================
+        // PART 2: WEBSOCKET CLIENT
+        // ============================================================
+
+        let ws = null;
+        let wsNotificationCount = 0;
+        let wsMessageCount = 0;
+        let wsLatencies = [];
+        let wsDataTransferred = 0;
+
+        /**
+         * Connect to WebSocket server
+         */
+        function connectWebSocket() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                console.log('[WebSocket] Already connected');
+                return;
+            }
+
+            console.log('[WebSocket] Attempting to connect...');
+
+            // Determine correct WebSocket URL based on current page
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('[WebSocket] Connected to server');
+                document.getElementById('wsIndicator').className = 'status-indicator connected';
+                document.getElementById('wsStatus').textContent = 'Connected';
+                document.getElementById('wsConnectBtn').disabled = true;
+                document.getElementById('wsDisconnectBtn').disabled = false;
+                
+                // Clear previous data
+                wsNotificationCount = 0;
+                wsMessageCount = 0;
+                wsLatencies = [];
+                wsDataTransferred = 0;
+                document.getElementById('wsNotifications').innerHTML = '';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                wsMessageCount++;
+
+                // Calculate latency
+                let latency = 0;
+                if (data.serverGeneratedTime) {
+                    latency = Date.now() - data.serverGeneratedTime;
+                    wsLatencies.push(latency);
+                }
+
+                // Calculate data size
+                const dataSize = event.data.length;
+                wsDataTransferred += dataSize;
+
+                console.log(`[WebSocket] Message received - Type: ${data.type}, Latency: ${latency}ms`);
+
+                if (data.type === 'notification') {
+                    wsNotificationCount++;
+                    displayWSNotification(data);
+                    console.log(`[WebSocket] Notification #${data.id}: ${data.message}`);
+                }
+
+                updateWSStats();
+            };
+
+            ws.onerror = (error) => {
+                console.error('[WebSocket] Error:', error);
+                document.getElementById('wsStatus').textContent = 'Error';
+            };
+
+            ws.onclose = () => {
+                console.log('[WebSocket] Disconnected from server');
+                document.getElementById('wsIndicator').className = 'status-indicator disconnected';
+                document.getElementById('wsStatus').textContent = 'Disconnected';
+                document.getElementById('wsConnectBtn').disabled = false;
+                document.getElementById('wsDisconnectBtn').disabled = true;
+            };
+        }
+
+        /**
+         * Disconnect from WebSocket server
+         */
+        function disconnectWebSocket() {
+            if (ws) {
+                console.log('[WebSocket] Closing connection...');
+                ws.close();
+                ws = null;
+            }
+        }
+
+        /**
+         * Display single WebSocket notification
+         */
+        function displayWSNotification(notification) {
+            const container = document.getElementById('wsNotifications');
+            
+            // Clear empty state if needed
+            if (container.innerHTML.includes('empty-state')) {
+                container.innerHTML = '';
+            }
+
+            const card = document.createElement('div');
+            card.className = 'notification-card';
+            card.innerHTML = `
+                <div class="notification-message">
+                    ${notification.message}
+                    <span class="notification-id">#${notification.id}</span>
+                </div>
+                <div class="notification-timestamp">📅 ${notification.timestamp}</div>
+            `;
+
+            container.insertBefore(card, container.firstChild);
+
+            // Keep only last 20 notifications in UI
+            while (container.children.length > 20) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        /**
+         * Update WebSocket statistics
+         */
+        function updateWSStats() {
+            document.getElementById('wsCount').textContent = wsNotificationCount;
+            document.getElementById('wsMessages').textContent = wsMessageCount;
+            
+            if (wsLatencies.length > 0) {
+                const avgLatency = wsLatencies.reduce((a, b) => a + b, 0) / wsLatencies.length;
+                document.getElementById('wsLatency').textContent = avgLatency.toFixed(1) + 'ms';
+                document.getElementById('reportWsLat').textContent = avgLatency.toFixed(1);
+            }
+
+            document.getElementById('wsDataSize').textContent = formatBytes(wsDataTransferred);
+
+            // Update report section
+            document.getElementById('reportWsMsg').textContent = wsMessageCount;
+
+            // Calculate efficiency (less requests is better)
+            if (httpRequestCount > 0) {
+                const efficiency = ((1 - (wsMessageCount / httpRequestCount)) * 100).toFixed(1);
+                document.getElementById('reportEfficiency').textContent = efficiency + '%';
+            }
+
+            // Calculate improvement
+            if (httpLatencies.length > 0 && wsLatencies.length > 0) {
+                const avgHttp = httpLatencies.reduce((a, b) => a + b, 0) / httpLatencies.length;
+                const avgWs = wsLatencies.reduce((a, b) => a + b, 0) / wsLatencies.length;
+                const improvement = ((avgHttp - avgWs) / avgHttp * 100).toFixed(1);
+                document.getElementById('reportImprovement').textContent = improvement + '% faster';
+            }
+        }
+
+        // ============================================================
+        // UTILITY FUNCTIONS
+        // ============================================================
+
+        /**
+         * Format bytes to human-readable format
+         */
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return (bytes / Math.pow(k, i)).toFixed(1) + sizes[i];
+        }
+
+        // ============================================================
+        // INITIALIZATION & LOGGING
+        // ============================================================
+
+        console.log('%c🔄 HTTP vs WebSocket Lab Started', 'font-size: 16px; color: #667eea; font-weight: bold;');
+        console.log('%cClick "Start Polling" and "Connect" buttons to begin comparing HTTP vs WebSocket', 'color: #764ba2;');
+        console.log('%cOpen this console to see detailed performance logs', 'color: #666;');
+    </script>
+</body>
+</html>

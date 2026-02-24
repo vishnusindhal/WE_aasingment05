@@ -1,0 +1,91 @@
+# 🚀 QUICK START - GET RUNNING IN 2 MINUTES
+
+## Step 1: Open Terminal/Command Prompt
+```bash
+cd c:\collage lab work\6th sem\WE\assignment 5\http-websocket-lab
+```
+
+## Step 2: Install Dependencies
+```bash
+npm install
+```
+(This will install Express.js and WebSocket library)
+
+## Step 3: Start Server
+```bash
+npm start
+```
+
+Expected output:
+```
+============================================================
+HTTP vs WebSocket Communication Lab - Server Started
+============================================================
+📡 Server running on http://localhost:3000
+🔄 HTTP Polling endpoint: http://localhost:3000/notifications
+⚡ WebSocket endpoint: ws://localhost:3000
+```
+
+## Step 4: Open Browser
+Go to: **http://localhost:3000**
+
+## Step 5: Start Testing
+1. Click **"Start Polling"** button (left panel)
+2. Click **"Connect"** button (right panel)
+3. Watch real-time data come in!
+4. Open browser console (F12) for detailed logs
+
+## What You'll See
+
+### Left Panel (HTTP Polling)
+- Requests every 3 seconds
+- Shows response time (latency)
+- Counts total requests
+- Displays each notification as received
+
+### Right Panel (WebSocket)
+- Instant connection to server
+- Receives updates as they happen
+- Shows much lower latency
+- Real-time push notifications
+
+### Bottom (Lab Report)
+Complete analysis comparing both methods with:
+- Architecture diagrams
+- Code explanations
+- Performance metrics
+- Comparison table
+- Conclusion
+
+## Stop the Server
+Press **CTRL+C** in terminal
+
+---
+
+## Troubleshooting
+
+**Port 3000 already in use?**
+```bash
+# Use different port:
+PORT=3001 npm start
+# Then visit: http://localhost:3001
+```
+
+**Dependencies won't install?**
+```bash
+npm cache clean --force
+npm install
+```
+
+**Need to see server logs?**
+- Keep terminal/command prompt visible while running
+- Look for messages like:
+  ```
+  [NOTIFICATION GENERATED] Server Notification #1 at 14:30:00.000
+  [HTTP POLLING] GET /notifications
+  [WebSocket] Client connected
+  ```
+
+---
+
+**Everything working? Great! Check the full README.md for detailed explanation.** 📚

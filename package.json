@@ -1,0 +1,25 @@
+{
+  "name": "http-websocket-communication-lab",
+  "version": "1.0.0",
+  "description": "Lab Assignment: HTTP vs WebSocket Communication – Real-Time Notification System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "http",
+    "websocket",
+    "polling",
+    "real-time",
+    "notification",
+    "express",
+    "ws"
+  ],
+  "author": "Student",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.13.0"
+  }
+}
